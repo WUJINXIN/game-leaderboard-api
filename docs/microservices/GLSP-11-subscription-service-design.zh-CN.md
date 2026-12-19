@@ -30,16 +30,16 @@
 | 模块 | 当前状态 | 依据或说明 |
 |---|---|---|
 | GitHub 功能开发分支 | 待核实 | 计划使用 `feature/GLSP-11-subscription-service`，以本地实际分支为准 |
-| Java Domain Package | 已建立 | `com.example.subscription.domain`，已有主代码编译成功记录 |
-| 基础订阅状态模型 | 已实现并测试 | `ACTIVE`、`CANCELLED` |
-| `cancel()` 状态转换 | 已实现并测试 | 合法取消和重复取消场景均通过 |
-| JUnit 5 领域测试 | 已验证通过 | `SubscriptionTest`：3 tests / 0 failures / 0 errors / 0 skipped |
-| 完整 `Subscription` 不变量 | 待实现/待复验 | 需确认 `id`、`userId`、`plan`、`createdAt` 等校验 |
+| Java Domain Package | 待实现 | 当前检出版本中没有 `com.example.subscription.domain` |
+| 基础订阅状态模型 | 待实现 | 计划使用 `ACTIVE`、`CANCELLED` |
+| `cancel()` 状态转换 | 待实现 | 需测试合法取消和重复取消场景 |
+| JUnit 5 领域测试 | 待实现 | 当前检出版本中没有 `SubscriptionTest` |
+| 完整 `Subscription` 不变量 | 待实现 | 实现并测试 `id`、`userId`、`plan`、`createdAt` 等校验 |
 | REST Controller / Application Service | 未完成 | 尚无已确认的 HTTP 测试结果 |
 | JPA 与 Flyway | 未完成 | 尚无已确认的 Schema 和持久化测试结果 |
 | GitHub PR / CI/CD | 未完成 | 本 Story 尚未提供合并证据 |
 
-编译记录：`./mvnw -DskipTests compile` → **BUILD SUCCESS**；运行测试：`./mvnw -Dtest=SubscriptionTest test` → **3 tests passed**。曾出现 Flyway/Redgate Maven Repository 元数据 HTTP 401 警告，但没有阻止这两次构建；若将来依赖解析失败再调查。
+当前检出版本需要先添加订阅领域实现和测试，才能验证其编译和测试结果。
 
 ## 3. 目标系统架构
 
@@ -105,7 +105,7 @@ classDiagram
 
 - **Subscription**：订阅聚合根，负责维护订阅状态及相关不变量。
 - **Plan**：套餐值对象，包含 `planCode`、`monthlyFee`，先用不可变 Java `record` 表示。
-- **SubscriptionStatus**：枚举，当前只定义 `ACTIVE` 与 `CANCELLED`。
+- **SubscriptionStatus**：计划定义的枚举，包含 `ACTIVE` 与 `CANCELLED`。
 
 **实现建议**：
 
@@ -147,7 +147,7 @@ public record Plan(String planCode, BigDecimal monthlyFee) {
 | `status` 非空 | 创建及持久化重建 | 拒绝非法状态 |
 | `createdAt` 非空 | 创建及持久化重建 | 拒绝非法状态 |
 
-> 用户的简单设计练习也使用了 `Objects.requireNonNull()`，其默认抛出 `NullPointerException`。如果希望 HTTP 层统一映射为 400，可以在领域层统一使用可区分的参数校验异常；需在实施前确定策略。
+> `Objects.requireNonNull()` 默认抛出 `NullPointerException`。如果希望 HTTP 层统一映射为 400，可以在领域层统一使用可区分的参数校验异常；需在实施前确定策略。
 
 ## 5. 状态机（FSM）
 
@@ -266,22 +266,15 @@ CREATE INDEX idx_subscriptions_user_id ON subscriptions(user_id);
 
 ## 8. 测试设计
 
-### 8.1 已完成的领域单元测试
+### 8.1 计划中的领域单元测试
 
-执行命令：
+实现 `SubscriptionTest` 后执行：
 
 ```bash
 ./mvnw -Dtest=SubscriptionTest test
 ```
 
-已确认 Maven 结果：
-
-```text
-Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
-BUILD SUCCESS
-```
-
-已测试：新订阅为 ACTIVE、ACTIVE 可以取消、重复取消抛出异常。
+计划测试：新订阅为 ACTIVE、ACTIVE 可以取消、重复取消抛出异常。当前检出版本中尚无这些测试，也未验证其结果。
 
 ### 8.2 下一批需要补充的单元测试
 
@@ -331,7 +324,7 @@ git switch -c feature/GLSP-11-subscription-service
 
 如果分支已经存在，请使用 `git switch feature/GLSP-11-subscription-service`，不要重复创建。
 
-本阶段检查命令：
+检查命令（实现订阅测试后再运行该测试）：
 
 ```bash
 ./mvnw -Dtest=SubscriptionTest test

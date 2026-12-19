@@ -30,16 +30,16 @@ This phase focuses on applying three principles:
 | Component | Status | Evidence or notes |
 |---|---|---|
 | GitHub feature branch | To verify | Intended branch: `feature/GLSP-11-subscription-service`; verify the actual local branch |
-| Java domain package | Created | `com.example.subscription.domain`; main source compilation succeeded |
-| Basic subscription state model | Implemented and tested | `ACTIVE` and `CANCELLED` |
-| `cancel()` state transition | Implemented and tested | Both successful cancellation and repeated-cancellation behavior passed |
-| JUnit 5 domain tests | Verified | `SubscriptionTest`: 3 tests, 0 failures, 0 errors, 0 skipped |
-| Full `Subscription` invariants | Pending / requires retesting | Need to verify `id`, `userId`, `plan`, and `createdAt` validation |
+| Java domain package | Pending | `com.example.subscription.domain` is absent from this checkout |
+| Basic subscription state model | Pending | Plan `ACTIVE` and `CANCELLED` |
+| `cancel()` state transition | Pending | Test successful cancellation and repeated-cancellation behavior |
+| JUnit 5 domain tests | Pending | `SubscriptionTest` is absent from this checkout |
+| Full `Subscription` invariants | Pending | Implement and test `id`, `userId`, `plan`, and `createdAt` validation |
 | REST Controller / Application Service | Not yet confirmed complete | No verified HTTP test result |
 | JPA and Flyway | Not yet confirmed complete | No verified schema or persistence test result |
 | GitHub PR / CI/CD | Not completed for this story | No evidence of a merged GLSP-11 PR |
 
-Verified commands: `./mvnw -DskipTests compile` returned **BUILD SUCCESS**; `./mvnw -Dtest=SubscriptionTest test` returned **3 tests passed**. Maven also reported HTTP 401 metadata warnings from Flyway/Redgate repositories, but they did not block either run. Investigate if dependency resolution fails later.
+Subscription domain compilation and tests cannot be verified from this checkout until the implementation and tests are added.
 
 ## 3. Target System Architecture
 
@@ -105,7 +105,7 @@ classDiagram
 
 - **Subscription:** Aggregate root that owns subscription state and protects its business invariants.
 - **Plan:** Value object containing `planCode` and `monthlyFee`; initially modeled as an immutable Java `record`.
-- **SubscriptionStatus:** Enum currently limited to `ACTIVE` and `CANCELLED`.
+- **SubscriptionStatus:** Enum planned with `ACTIVE` and `CANCELLED`.
 
 **Suggested implementation:**
 
@@ -147,7 +147,7 @@ public record Plan(String planCode, BigDecimal monthlyFee) {
 | `status` must not be null | Creation and persistence reconstruction | Reject invalid state |
 | `createdAt` must not be null | Creation and persistence reconstruction | Reject invalid state |
 
-> The earlier basic exercise also used `Objects.requireNonNull()`, which throws `NullPointerException` by default. If the HTTP layer should consistently return 400 for invalid business inputs, decide on and document a consistent validation exception strategy before implementation.
+> `Objects.requireNonNull()` throws `NullPointerException` by default. If the HTTP layer should consistently return 400 for invalid business inputs, decide on and document a consistent validation exception strategy before implementation.
 
 ## 5. Finite State Machine (FSM)
 
@@ -266,22 +266,15 @@ Implementation considerations:
 
 ## 8. Testing Strategy
 
-### 8.1 Completed Domain Unit Tests
+### 8.1 Planned Domain Unit Tests
 
-Command:
+After implementing `SubscriptionTest`, run:
 
 ```bash
 ./mvnw -Dtest=SubscriptionTest test
 ```
 
-Verified Maven result:
-
-```text
-Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
-BUILD SUCCESS
-```
-
-Covered: new subscription starts ACTIVE; active subscription can be cancelled; repeated cancellation throws an exception.
+Planned cases: new subscription starts ACTIVE; active subscription can be cancelled; repeated cancellation throws an exception. These tests are not present or verified in this checkout.
 
 ### 8.2 Additional Unit Tests to Implement
 
@@ -331,7 +324,7 @@ git switch -c feature/GLSP-11-subscription-service
 
 If the feature branch already exists, use `git switch feature/GLSP-11-subscription-service` rather than creating it again.
 
-Validation commands:
+Validation commands (run the subscription test after implementing it):
 
 ```bash
 ./mvnw -Dtest=SubscriptionTest test
@@ -368,4 +361,4 @@ Suggested PR title: `GLSP-11 feat: implement subscription lifecycle API`. Includ
 
 ---
 
-> **Document integrity:** This is a design and implementation guide for GLSP-11. Planned REST/JPA/Flyway work must not be presented as completed. The only verified execution at this point is the domain compilation and the three passing `SubscriptionTest` cases.
+> **Document integrity:** This is a design and implementation guide for GLSP-11. The subscription domain, its tests, and the planned REST/JPA/Flyway work are not verified as completed in this checkout.
